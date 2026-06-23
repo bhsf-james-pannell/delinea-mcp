@@ -35,10 +35,11 @@ class DelineaSession:
         )
         logger.debug("Initialising session for %s", self.base_url)
         self.session = requests.Session()
-        self.token: str | None = None
-        # Automatically authenticate using the provided username or environment
-        # variables so that requests may be sent immediately.
-        if self.platform_hostname:
+        self.token: str | None = os.getenv("DELINEA_TOKEN") or None
+        self._token_is_pat = bool(self.token)
+        if self._token_is_pat:
+            self.session.headers.update({"Authorization": f"Bearer {self.token}"})
+        elif self.platform_hostname:
             self.authenticate_platform()
         else:
             self.authenticate(username=self.username or None)
@@ -142,7 +143,7 @@ class DelineaSession:
             timeout = float(os.getenv("DELINEA_TIMEOUT", DEFAULT_TIMEOUT))
         logger.debug("Request %s %s", method, url)
         response = self.session.request(method, url, timeout=timeout, **kwargs)
-        if response.status_code == 401:
+        if response.status_code == 401 and not getattr(self, "_token_is_pat", False):
             logger.info("Authentication expired, re-authenticating")
             if self.platform_hostname:
                 self.authenticate_platform()

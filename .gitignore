@@ -238,3 +238,6 @@ pyrightconfig.json
 
 config.json
 !.vscode/mcp.json
+
+# Claude Code worktrees
+.claude/worktrees/
